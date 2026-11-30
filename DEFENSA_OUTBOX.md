@@ -119,12 +119,12 @@
 
 ```mermaid
 flowchart TB
-  subgraph Pagina["Contexto página"]
+  subgraph Pagina["Contexto pagina"]
     U[Usuario]
-    HTML[index.html]
-    CSS[styles.css]
-    APP[app.js]
-    DBH1[db-helper.js vía script]
+    HTML["index.html"]
+    CSS["styles.css"]
+    APP["app.js"]
+    DBH1["db-helper.js via script"]
     U --> HTML
     HTML --> CSS
     HTML --> DBH1
@@ -133,20 +133,20 @@ flowchart TB
   end
 
   subgraph SWCtx["Contexto Service Worker"]
-    SW[sw.js]
-    DBH2[db-helper.js vía importScripts]
+    SW["sw.js"]
+    DBH2["db-helper.js via importScripts"]
     SW --> DBH2
   end
 
   subgraph Shared["Recursos compartidos mismo origen"]
-    IDB[(IndexedDB pwa-outbox-db)]
-    CACHE[(Cache Storage static-outbox-v3)]
+    IDB[("IndexedDB pwa-outbox-db")]
+    CACHE[("Cache Storage static-outbox-v3")]
   end
 
   subgraph Ext["Externos"]
-    NAV[Navegador / SyncManager]
+    NAV["Navegador / SyncManager"]
     API[JSONPlaceholder]
-    GH[GitHub Pages / localhost]
+    GH["GitHub Pages / localhost"]
   end
 
   APP --> IDB
@@ -205,17 +205,18 @@ sequenceDiagram
   HTML-->>NAV: documento
   NAV->>CSS: GET styles.css
   NAV->>MF: lee link rel=manifest
-  NAV->>DBH: GET db-helper.js (script L61)
+  NAV->>DBH: GET db-helper.js script L61
   Note over DBH: Declara funciones globales
-  NAV->>APP: GET app.js (script L62)
-  Note over APP: Captura DOM L5-12<br/>Declara funciones<br/>Registra listeners L403+
-  APP->>APP: actualizarIndicadorRed() L449
-  APP->>APP: inicializarEscuchaMensajesSW() L450
-  APP->>NAV: register('./sw.js') L375-376
+  NAV->>APP: GET app.js script L62
+  Note over APP: Captura DOM L5-12
+  Note over APP: Declara funciones y listeners L403+
+  APP->>APP: actualizarIndicadorRed L449
+  APP->>APP: inicializarEscuchaMensajesSW L450
+  APP->>NAV: register sw.js L375-376
   NAV->>SW: descarga e instala
-  APP->>IDB: renderizarColaOutbox → obtenerTodosLosRegistros
-  IDB-->>APP: registros o []
-  APP->>HTML: pinta #lista-outbox
+  APP->>IDB: renderizarColaOutbox y obtenerTodosLosRegistros
+  IDB-->>APP: registros o lista vacia
+  APP->>HTML: pinta lista-outbox
   APP->>IDB: recuperarPendientesAlIniciar L488
 ```
 
@@ -367,22 +368,22 @@ Abre `db-helper.js` → L1–3 constantes → L5 `abrirDB` → L42 `guardarRegis
 ```mermaid
 sequenceDiagram
   autonumber
-  participant CALL as app.js / sw.js
-  participant H as abrirDB db-helper.js
+  participant CALL as app.js o sw.js
+  participant H as abrirDB
   participant P as Promise
   participant IDB as indexedDB
   participant REQ as IDBOpenDBRequest
 
-  CALL->>H: abrirDB()
-  H->>P: new Promise(executor)
-  H->>IDB: open(DB_NAME, DB_VERSION)
+  CALL->>H: abrirDB
+  H->>P: new Promise
+  H->>IDB: open DB_NAME DB_VERSION
   IDB-->>REQ: request
-  alt Primera vez o sube versión
+  alt Primera vez o sube version
     IDB->>H: onupgradeneeded
-    H->>IDB: createObjectStore(STORE_NAME, {keyPath:'id', autoIncrement:true})
+    H->>IDB: createObjectStore STORE_NAME
   end
   IDB->>H: onsuccess
-  H->>P: resolve(db)
+  H->>P: resolve db
   P-->>CALL: IDBDatabase
 ```
 
@@ -437,20 +438,20 @@ sequenceDiagram
   participant APP as procesarEnvioReporte
   participant G as guardarRegistro
   participant A as abrirDB
-  participant TX as IDBTransaction readwrite
+  participant TX as IDBTransaction
   participant ST as IDBObjectStore
-  participant REQ as IDBRequest add
+  participant REQ as IDBRequest
 
-  APP->>G: guardarRegistro(registro)
-  G->>A: abrirDB()
+  APP->>G: guardarRegistro datos
+  G->>A: abrirDB
   A-->>G: db
-  G->>TX: db.transaction([STORE], 'readwrite')
-  G->>ST: tx.objectStore(STORE)
-  G->>REQ: store.add(datos)
-  REQ-->>G: onsuccess → idGenerado
-  Note over TX: Puede aún abortar
+  G->>TX: transaction readwrite
+  G->>ST: objectStore
+  G->>REQ: store.add datos
+  REQ-->>G: onsuccess idGenerado
+  Note over TX: Puede aun abortar
   TX-->>G: oncomplete
-  G-->>APP: resolve(idGenerado)
+  G-->>APP: resolve idGenerado
 ```
 
 ## C. Tabla
@@ -490,11 +491,11 @@ sequenceDiagram
   participant TX as transaction readonly
   participant REQ as getAll
 
-  C->>O: obtenerTodosLosRegistros()
+  C->>O: obtenerTodosLosRegistros
   O->>TX: readonly
-  O->>REQ: store.getAll()
-  REQ-->>O: onsuccess → resultado
-  TX-->>O: oncomplete → resolve(resultado||[])
+  O->>REQ: store.getAll
+  REQ-->>O: onsuccess resultado
+  TX-->>O: oncomplete resolve lista
   O-->>C: Array
 ```
 
@@ -525,14 +526,14 @@ sequenceDiagram
   participant G as store.get
   participant P as store.put
 
-  M->>U: (id, 'sincronizado')
+  M->>U: id y sincronizado
   U->>TX: transaction readwrite
-  U->>G: get(id)
+  U->>G: get id
   G-->>U: registro
-  U->>U: registro.estado = nuevoEstado
-  U->>U: fechaSincronizacion = Date.now()
-  U->>P: put(registro)
-  TX-->>U: oncomplete → resolve(true)
+  U->>U: estado igual sincronizado
+  U->>U: fechaSincronizacion Date.now
+  U->>P: put registro
+  TX-->>U: oncomplete resolve true
 ```
 
 ## E. add vs put
@@ -565,15 +566,15 @@ Actualizar estado local **no** implica que el servidor haya almacenado el recurs
 sequenceDiagram
   autonumber
   actor U as Usuario
-  participant BTN as #btn-purgar
+  participant BTN as btn-purgar
   participant APP as purgarSincronizados
   participant IDB as IndexedDB
 
   U->>BTN: click
   BTN->>APP: listener L428-432
   APP->>IDB: obtenerTodosLosRegistros
-  APP->>APP: filter estado === 'sincronizado'
-  APP->>IDB: Promise.all(map eliminarRegistro)
+  APP->>APP: filter estado sincronizado
+  APP->>IDB: Promise.all eliminarRegistro
   APP->>APP: renderizarColaOutbox
 ```
 
@@ -603,19 +604,19 @@ sequenceDiagram
 sequenceDiagram
   autonumber
   actor U as Usuario
-  participant F as #form-incidencia
+  participant F as form-incidencia
   participant APP as listener submit
   participant P as procesarEnvioReporte
 
-  U->>F: escribe título/descripcion
+  U->>F: escribe titulo y descripcion
   U->>F: Guardar reporte
   F->>APP: submit
   APP->>APP: preventDefault L404
   APP->>APP: trim values L406-407
-  alt vacío
-    APP->>APP: mensaje validación L410
+  alt vacio
+    APP->>APP: mensaje validacion L410
   else ok
-    APP->>P: procesarEnvioReporte(titulo, descripcion) L416
+    APP->>P: procesarEnvioReporte titulo descripcion L416
   end
 ```
 
@@ -649,17 +650,19 @@ sequenceDiagram
   participant DBH as guardarRegistro
   participant IDB as IndexedDB
   participant DOM as lista-outbox
+  participant SW as sw.js
 
   U->>APP: submit
-  APP->>API: POST {title, body} L160-164
+  APP->>API: POST title body L160-164
   API-->>APP: response.ok
   APP->>APP: exitoHttp true L174
-  APP->>DBH: guardarRegistro(estado sincronizado) L204
-  DBH->>IDB: add + oncomplete
+  APP->>DBH: guardarRegistro sincronizado L204
+  DBH->>IDB: add y oncomplete
   IDB-->>APP: id
-  APP->>DOM: mensaje "Reporte guardado." L207
+  APP->>DOM: mensaje Reporte guardado L207
   APP->>DOM: renderizarColaOutbox L238
-  Note over SW: sw.js no participa en el POST inicial<br/>(fetch handler ignora non-GET L56-58)
+  Note over SW: sw.js no participa en el POST inicial
+  Note over SW: fetch handler ignora non-GET L56-58
 ```
 
 ## E. HTTP
@@ -686,24 +689,24 @@ sequenceDiagram
   autonumber
   actor U as Usuario
   participant APP as app.js
-  participant API as Red/API
+  participant API as Red o API
   participant IDB as IndexedDB
   participant SM as SyncManager
   participant SW as sw.js
 
   U->>APP: Guardar sin red
   APP->>API: POST
-  API-->>APP: reject / Failed to fetch
+  API-->>APP: reject Failed to fetch
   APP->>APP: exitoHttp false L185-190
-  APP->>IDB: guardarRegistro pendiente L196,L204
+  APP->>IDB: guardarRegistro pendiente L196 L204
   IDB-->>APP: id
   APP->>APP: mensaje aviso L217-219
   APP->>SM: registrarSyncReportes L222
   SM-->>APP: ok o fail
   alt register ok
-    Note over SW: Trabajo agendado; SW aún no corre
+    Note over SW: Trabajo agendado - SW aun no corre
   else register fail o sin Sync
-    APP->>APP: forzarFallbackOutbox=true
+    APP->>APP: forzarFallbackOutbox true
     opt navigator.onLine
       APP->>APP: sincronizarPendientesFallback L223-226
     end
@@ -745,18 +748,18 @@ sequenceDiagram
   autonumber
   participant APP as renderizarColaOutbox
   participant IDB as obtenerTodosLosRegistros
-  participant UL as #lista-outbox
+  participant UL as lista-outbox
 
   APP->>IDB: getAll
   IDB-->>APP: registros
-  APP->>UL: vacía hijos L73-75
+  APP->>UL: vacia hijos L73-75
   alt length 0
-    APP->>UL: li.lista-vacia texto L78-81
+    APP->>UL: li lista-vacia texto L78-81
   else hay datos
     APP->>APP: sort por fechaCreacion desc
     loop cada item
-      APP->>UL: li + p.item-titulo textContent
-      APP->>UL: span.estado + fecha
+      APP->>UL: li con item-titulo textContent
+      APP->>UL: span estado y fecha
     end
   end
 ```
@@ -783,14 +786,14 @@ sequenceDiagram
   participant SW as sw.js
   participant CACHE as Cache Storage
 
-  APP->>NAV: register('./sw.js') L376
-  NAV->>SW: descarga / evalúa
+  APP->>NAV: register sw.js L376
+  NAV->>SW: descarga y evalua
   SW->>SW: importScripts db-helper L1
   NAV->>SW: install
-  SW->>CACHE: open static-outbox-v3 + addAll L21-25
+  SW->>CACHE: open static-outbox-v3 addAll L21-25
   SW->>SW: skipWaiting L27
   NAV->>SW: activate
-  SW->>CACHE: delete caches != v3 L38-44
+  SW->>CACHE: delete caches distintas de v3 L38-44
   SW->>SW: clients.claim L48
 ```
 
@@ -807,16 +810,16 @@ Registrar → instalar → (waiting) → activar → controlar clientes.
 ```mermaid
 sequenceDiagram
   autonumber
-  participant APP as app.js contexto window
-  participant SW as sw.js contexto self
-  participant FILE as db-helper.js archivo
-  participant IDB as IndexedDB origen
+  participant APP as app.js window
+  participant SW as sw.js self
+  participant FILE as db-helper.js
+  participant IDB as IndexedDB
 
-  Note over APP: script tag carga FILE → funciones en window
-  Note over SW: importScripts FILE → funciones en self
-  APP->>IDB: guardarRegistro / getAll
-  SW->>IDB: getAll / actualizarEstadoRegistro
-  Note over IDB: Misma BD del origen; memoria JS distinta
+  Note over APP: script tag carga FILE - funciones en window
+  Note over SW: importScripts FILE - funciones en self
+  APP->>IDB: guardarRegistro o getAll
+  SW->>IDB: getAll o actualizarEstadoRegistro
+  Note over IDB: Misma BD del origen - memoria JS distinta
 ```
 
 Si `db-helper` usara `document` → fallaría en el SW.
@@ -831,20 +834,20 @@ Si `db-helper` usara `document` → fallaría en el SW.
 sequenceDiagram
   autonumber
   participant APP as registrarSyncReportes
-  participant NAV as navigator.serviceWorker
-  participant REG as ServiceWorkerRegistration
+  participant NAV as serviceWorker
+  participant REG as Registration
   participant SM as SyncManager
   participant SW as sw.js
 
-  APP->>APP: soportaBackgroundSync? L122
+  APP->>APP: soportaBackgroundSync L122
   alt no SyncManager
-    APP->>APP: forzarFallbackOutbox=true; return false
-  else sí
+    APP->>APP: forzarFallbackOutbox true - return false
+  else si
     APP->>NAV: ready L130
     NAV-->>APP: registration
-    APP->>SM: registration.sync.register('sync-reportes') L138
+    APP->>SM: sync.register sync-reportes L138
     SM-->>APP: promesa ok
-    Note over SW: Aún NO ejecuta sync; solo queda agendado
+    Note over SW: Aun NO ejecuta sync - solo queda agendado
   end
 ```
 
@@ -870,10 +873,10 @@ sequenceDiagram
   participant API as JSONPlaceholder
   participant APP as app.js
 
-  SM->>SW: SyncEvent tag=sync-reportes
-  SW->>SW: if event.tag === TAG_SYNC L165
-  SW->>SW: waitUntil(...) L166
-  SW->>FN: sincronizarPendientesSW()
+  SM->>SW: SyncEvent tag sync-reportes
+  SW->>SW: if event.tag igual TAG_SYNC L165
+  SW->>SW: waitUntil L166
+  SW->>FN: sincronizarPendientesSW
   FN->>IDB: obtenerTodosLosRegistros
   FN->>FN: filter pendiente
   loop cada pendiente
@@ -881,12 +884,12 @@ sequenceDiagram
     alt ok
       FN->>IDB: actualizarEstadoRegistro sincronizado
     else fail
-      FN->>FN: {ok:false} conserva pendiente
+      FN->>FN: ok false - conserva pendiente
     end
   end
   FN->>APP: postMessage OUTBOX_SINCRONIZADO
   alt hay fallos
-    FN-->>SM: throw (reintento posible)
+    FN-->>SM: throw para reintento
   end
 ```
 
@@ -932,7 +935,7 @@ Si omites `waitUntil` en sync: el navegador puede dar por terminado el evento an
 ```mermaid
 sequenceDiagram
   autonumber
-  participant SW as notificarClientesActualizacion
+  participant SW as notificarClientes
   participant CL as clients.matchAll
   participant W as WindowClient
   participant APP as message listener
@@ -940,7 +943,7 @@ sequenceDiagram
   SW->>CL: matchAll window includeUncontrolled L82
   CL-->>SW: clientes
   loop cada cliente
-    SW->>W: postMessage {tipo, timestamp} L85-88
+    SW->>W: postMessage tipo y timestamp L85-88
   end
   W->>APP: event message L392
   APP->>APP: if tipo OUTBOX_SINCRONIZADO
@@ -963,11 +966,11 @@ sequenceDiagram
   participant IDB as IndexedDB
   participant APP as app.js
 
-  Note over APP: Pestaña cerrada
+  Note over APP: Pestana cerrada
   SM->>SW: sync
   SW->>IDB: actualiza sincronizados
   SW->>APP: postMessage
-  Note over APP: Sin receptor; datos ya en IDB
+  Note over APP: Sin receptor - datos ya en IDB
   Note over APP: Usuario reabre
   APP->>IDB: renderizarColaOutbox al iniciar
 ```
@@ -1033,12 +1036,12 @@ sequenceDiagram
   participant NAV as Navegador
   participant WIN as window
   participant APP as app.js
-  participant BADGE as #badge-red
+  participant BADGE as badge-red
 
-  NAV->>WIN: online / offline
-  WIN->>APP: listeners L435 / L445
+  NAV->>WIN: online o offline
+  WIN->>APP: listeners L435 o L445
   APP->>APP: actualizarIndicadorRed L39-43
-  APP->>BADGE: textContent Conectado / Sin conexión
+  APP->>BADGE: textContent Conectado o Sin conexion
   opt online y debeUsarFallbackUI
     APP->>APP: sincronizarPendientesFallback
   end
@@ -1063,7 +1066,7 @@ sequenceDiagram
   participant C as Cache
   participant R as Red
 
-  NAV->>SW: GET ./app.js
+  NAV->>SW: GET app.js
   SW->>C: match
   alt hit
     C-->>NAV: response
@@ -1295,30 +1298,30 @@ Para cada una en defensa: respuesta corta → señalar archivo/línea → demo D
 
 ```mermaid
 flowchart TD
-  submit[submit listener] --> PER[procesarEnvioReporte]
-  PER --> GR[guardarRegistro]
-  GR --> AB[abrirDB]
-  PER --> RSR[registrarSyncReportes]
-  RSR --> FB1[sincronizarPendientesFallback]
-  online[online listener] --> FB1
-  start[arranque] --> RSW[registrarServiceWorker]
-  start --> RCO[renderizarColaOutbox]
-  start --> REC[recuperarPendientesAlIniciar]
+  submit["submit listener"] --> PER["procesarEnvioReporte"]
+  PER --> GR["guardarRegistro"]
+  GR --> AB["abrirDB"]
+  PER --> RSR["registrarSyncReportes"]
+  RSR --> FB1["sincronizarPendientesFallback"]
+  online["online listener"] --> FB1
+  start["arranque"] --> RSW["registrarServiceWorker"]
+  start --> RCO["renderizarColaOutbox"]
+  start --> REC["recuperarPendientesAlIniciar"]
   REC --> RSR
   REC --> FB1
-  RCO --> OT[obtenerTodosLosRegistros]
+  RCO --> OT["obtenerTodosLosRegistros"]
   OT --> AB
   FB1 --> OT
-  FB1 --> AE[actualizarEstadoRegistro]
+  FB1 --> AE["actualizarEstadoRegistro"]
   AE --> AB
-  purga[purgarSincronizados] --> OT
-  purga --> EL[eliminarRegistro]
+  purga["purgarSincronizados"] --> OT
+  purga --> EL["eliminarRegistro"]
   EL --> AB
-  syncEvt[sync listener] --> SPSW[sincronizarPendientesSW]
+  syncEvt["sync listener"] --> SPSW["sincronizarPendientesSW"]
   SPSW --> OT
   SPSW --> AE
-  SPSW --> NCA[notificarClientesActualizacion]
-  NCA --> msg[message listener] --> RCO
+  SPSW --> NCA["notificarClientesActualizacion"]
+  NCA --> msg["message listener"] --> RCO
 ```
 
 ---
